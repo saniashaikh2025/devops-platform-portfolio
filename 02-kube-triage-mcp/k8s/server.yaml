@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kube-triage
+  namespace: kube-triage
+spec:
+  selector:
+    matchLabels: {app: kube-triage}
+  template:
+    metadata:
+      labels: {app: kube-triage}
+    spec:
+      serviceAccountName: kube-triage
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: server
+          image: kube-triage-mcp:1.0.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: ALLOWED_NAMESPACES, value: shop}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kube-triage
+  namespace: kube-triage
+spec:
+  selector: {app: kube-triage}
+  ports:
+    - {name: http, port: 80, targetPort: http}

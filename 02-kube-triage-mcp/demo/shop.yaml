@@ -1,0 +1,67 @@
+# One healthy workload and three that fail in different ways.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: shop}
+spec:
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec:
+      containers:
+        - name: web
+          image: busybox:1.37
+          command: [sleep, infinity]
+---
+# Exits at once, and prints a (fake) credential on the way out.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: checkout, namespace: shop}
+spec:
+  selector: {matchLabels: {app: checkout}}
+  template:
+    metadata: {labels: {app: checkout}}
+    spec:
+      containers:
+        - name: checkout
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - |
+              echo "connecting to postgres://shop:not-a-real-password@db:5432/orders"
+              echo "connection refused"
+              exit 1
+---
+# The image does not exist.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: search, namespace: shop}
+spec:
+  selector: {matchLabels: {app: search}}
+  template:
+    metadata: {labels: {app: search}}
+    spec:
+      containers:
+        - name: search
+          image: registry.invalid/shop/search:1.0.0
+---
+# Needs more memory than its limit.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: reports, namespace: shop}
+spec:
+  selector: {matchLabels: {app: reports}}
+  template:
+    metadata: {labels: {app: reports}}
+    spec:
+      containers:
+        - name: reports
+          image: busybox:1.37
+          command: [sh, -c, "tail /dev/zero"]
+          resources:
+            limits: {memory: 32Mi}
