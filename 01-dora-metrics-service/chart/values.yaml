@@ -1,0 +1,21 @@
+image:
+  repository: dora-metrics
+  tag: ""  # defaults to the chart's appVersion
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    memory: 192Mi
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+networkPolicy:
+  # Namespaces that may call the service, matched on kubernetes.io/metadata.name.
+  # The release's own namespace is always allowed.
+  allowedNamespaces:
+    - monitoring

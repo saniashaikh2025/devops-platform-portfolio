@@ -1,0 +1,6 @@
+apiVersion: v2
+name: dora-metrics
+description: DORA metrics API with safe defaults for Kubernetes
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

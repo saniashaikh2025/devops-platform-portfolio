@@ -1,0 +1,9 @@
+{
+  "window_days": 7,
+  "deployments": [
+    {"committed_at": "2026-12-01T08:00:00Z", "deployed_at": "2026-12-01T10:00:00Z"},
+    {"committed_at": "2026-12-02T08:00:00Z", "deployed_at": "2026-12-02T11:00:00Z", "failed": true, "restored_at": "2026-12-02T12:30:00Z"},
+    {"committed_at": "2026-12-03T08:00:00Z", "deployed_at": "2026-12-03T13:00:00Z"},
+    {"committed_at": "2026-12-04T08:00:00Z", "deployed_at": "2026-12-04T16:00:00Z", "failed": true}
+  ]
+}

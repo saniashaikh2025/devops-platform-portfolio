@@ -1,0 +1,55 @@
+name: 01 DORA metrics service
+
+on:
+  push:
+    branches: [main]
+    paths: ["01-dora-metrics-service/**", ".github/workflows/01-dora-metrics-service.yml"]
+  pull_request:
+    paths: ["01-dora-metrics-service/**", ".github/workflows/01-dora-metrics-service.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: 01-dora-metrics-service
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: 01-dora-metrics-service/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: azure/setup-helm@v5.1.0
+      - run: helm lint --strict chart
+      - run: docker build -t dora-metrics:1.0.0 .
+      - name: Scan the image for fixable high and critical vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: dora-metrics:1.0.0
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Create a throwaway Kubernetes cluster
+        uses: helm/kind-action@v1.15.2
+        with:
+          cluster_name: lab
+      - run: kind load docker-image dora-metrics:1.0.0 --name lab
+      - run: helm install dora chart --namespace dora --create-namespace --wait --timeout 3m
+      - run: ./smoke-test.sh
+      - name: Show cluster state on failure
+        if: failure()
+        run: kubectl -n dora describe pods
