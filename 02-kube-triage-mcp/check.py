@@ -31,12 +31,12 @@ async def main(url: str) -> None:
         assert all(found[name] in reasons for name, reasons in EXPECTED.items())
 
         pod = pods["checkout"]["pod"]
-        for previous in (True, False):  # the previous container may already be gone
-            failed, logs = await call(
-                client, "pod_logs", namespace="shop", pod=pod, previous=previous
-            )
-            if not failed:
+        for _ in range(30):  # a container that just restarted may have no log yet
+            failed, logs = await call(client, "pod_logs", namespace="shop", pod=pod)
+            if not failed and "connection refused" in logs["log"]:
                 break
+            await asyncio.sleep(1)
+        assert not failed, logs
         print(logs["log"])
         assert "connection refused" in logs["log"]
         assert "not-a-real-password" not in logs["log"], "a credential leaked"
