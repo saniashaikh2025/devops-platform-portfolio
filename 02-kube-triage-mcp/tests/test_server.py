@@ -1,8 +1,8 @@
 import asyncio
 import json
-from types import SimpleNamespace
 
 import pytest
+from kubernetes import client
 from kubernetes.client.exceptions import ApiException
 from mcp import Client
 
@@ -17,7 +17,20 @@ class FakeCore:
         return "token=abc123\nboom"
 
     def list_namespaced_pod(self, namespace, **_):
-        return SimpleNamespace(items=[])
+        waiting = client.V1ContainerStateWaiting(reason="ImagePullBackOff")
+        status = client.V1ContainerStatus(
+            name="app",
+            image="app",
+            image_id="",
+            ready=False,
+            restart_count=0,
+            state=client.V1ContainerState(waiting=waiting),
+        )
+        pod = client.V1Pod(
+            metadata=client.V1ObjectMeta(name="search-1"),
+            status=client.V1PodStatus(phase="Pending", container_statuses=[status]),
+        )
+        return client.V1PodList(items=[pod])
 
 
 @pytest.fixture
@@ -30,20 +43,26 @@ def core(monkeypatch):
 
 def call(tool, **arguments):
     async def run():
-        async with Client(server.server) as client:
-            return await client.call_tool(tool, arguments)
+        async with Client(server.server) as mcp_client:
+            return await mcp_client.call_tool(tool, arguments)
 
     return asyncio.run(run())
 
 
 def test_every_tool_is_marked_read_only():
     async def run():
-        async with Client(server.server) as client:
-            return (await client.list_tools()).tools
+        async with Client(server.server) as mcp_client:
+            return (await mcp_client.list_tools()).tools
 
     tools = asyncio.run(run())
     assert {t.name for t in tools} == {"list_unhealthy_pods", "explain_pod", "pod_logs"}
     assert all(t.annotations.read_only_hint for t in tools)
+
+
+def test_unhealthy_pods_come_back_as_structured_data(core):
+    answer = call("list_unhealthy_pods", namespace="shop").structured_content
+    assert answer["checked"] == 1
+    assert answer["unhealthy"][0]["findings"][0]["reason"] == "ImagePullBackOff"
 
 
 def test_logs_are_masked_and_line_count_is_capped(core):

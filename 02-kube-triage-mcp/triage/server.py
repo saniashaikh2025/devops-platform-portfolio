@@ -6,6 +6,7 @@ import os
 import sys
 from datetime import UTC, datetime
 from functools import wraps
+from typing import Any
 
 from kubernetes import client, config
 from kubernetes.client.exceptions import ApiException
@@ -69,7 +70,7 @@ def _pod(namespace: str, pod: str) -> dict:
 
 
 @guarded_tool
-def list_unhealthy_pods(namespace: str) -> dict:
+def list_unhealthy_pods(namespace: str) -> dict[str, Any]:
     """List the pods in a namespace that have a problem, with the reason and a next step."""
     pods = core().list_namespaced_pod(namespace, _request_timeout=TIMEOUT)
     items = client.ApiClient().sanitize_for_serialization(pods)["items"]
@@ -82,7 +83,7 @@ def list_unhealthy_pods(namespace: str) -> dict:
 
 
 @guarded_tool
-def explain_pod(namespace: str, pod: str) -> dict:
+def explain_pod(namespace: str, pod: str) -> dict[str, Any]:
     """Show one pod's findings, images, resource settings and recent events."""
     found = _pod(namespace, pod)
     events = core().list_namespaced_event(
@@ -106,7 +107,7 @@ def explain_pod(namespace: str, pod: str) -> dict:
 @guarded_tool
 def pod_logs(
     namespace: str, pod: str, container: str | None = None, previous: bool = False, lines: int = 50
-) -> dict:
+) -> dict[str, Any]:
     """Read a pod's newest log lines, with credentials masked. Use previous after a crash."""
     raw = core().read_namespaced_pod_log(
         pod,
