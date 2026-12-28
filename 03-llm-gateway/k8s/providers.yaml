@@ -1,0 +1,100 @@
+# Stand-ins for two model providers. Replace them with real URLs in providers.json.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: provider-primary
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: provider-primary}
+  template:
+    metadata:
+      labels: {app: provider-primary}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: main
+          image: llm-gateway:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: [uvicorn, "demo.provider:app", --host, 0.0.0.0, --port, "8080", --no-access-log]
+          env:
+            - {name: PROVIDER_NAME, value: primary}
+          ports:
+            - {name: main, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: main}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: main}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: provider-primary
+spec:
+  selector: {app: provider-primary}
+  ports:
+    - {port: 80, targetPort: main}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: provider-backup
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: provider-backup}
+  template:
+    metadata:
+      labels: {app: provider-backup}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: main
+          image: llm-gateway:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: [uvicorn, "demo.provider:app", --host, 0.0.0.0, --port, "8080", --no-access-log]
+          env:
+            - {name: PROVIDER_NAME, value: backup}
+          ports:
+            - {name: main, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: main}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: main}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: provider-backup
+spec:
+  selector: {app: provider-backup}
+  ports:
+    - {port: 80, targetPort: main}

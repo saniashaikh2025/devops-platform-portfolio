@@ -1,0 +1,20 @@
+{
+  "timeout_seconds": 5,
+  "cooldown_seconds": 15,
+  "providers": [
+    {
+      "name": "primary",
+      "url": "http://provider-primary/v1/chat/completions",
+      "model": "demo-large",
+      "usd_per_million_input": 3,
+      "usd_per_million_output": 15
+    },
+    {
+      "name": "backup",
+      "url": "http://provider-backup/v1/chat/completions",
+      "model": "demo-small",
+      "usd_per_million_input": 1,
+      "usd_per_million_output": 5
+    }
+  ]
+}

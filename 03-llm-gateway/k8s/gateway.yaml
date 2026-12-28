@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: main
+          image: llm-gateway:1.0.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: TEAMS_FILE, value: /config/teams/teams.json}
+            - {name: PROVIDERS_FILE, value: /config/providers/providers.json}
+            - {name: REDIS_URL, value: "redis://budget-store:6379"}
+          ports:
+            - {name: main, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: main}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: main}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: teams, mountPath: /config/teams, readOnly: true}
+            - {name: providers, mountPath: /config/providers, readOnly: true}
+      volumes:
+        - name: teams
+          secret: {secretName: teams}
+        - name: providers
+          configMap: {name: providers}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  selector: {app: gateway}
+  ports:
+    - {port: 80, targetPort: main}

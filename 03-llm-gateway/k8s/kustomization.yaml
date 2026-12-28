@@ -1,0 +1,10 @@
+namespace: llm-gateway
+resources:
+  - namespace.yaml
+  - gateway.yaml
+  - budget-store.yaml
+  - providers.yaml
+  - network.yaml
+configMapGenerator:
+  - name: providers
+    files: [providers.json]

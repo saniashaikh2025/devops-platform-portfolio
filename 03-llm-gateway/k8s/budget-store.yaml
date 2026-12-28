@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: budget-store
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: budget-store}
+  template:
+    metadata:
+      labels: {app: budget-store}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        runAsGroup: 10002
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: main
+          image: valkey/valkey:9.2.2-alpine
+          imagePullPolicy: IfNotPresent
+          args: ["--save", "", "--appendonly", "no"]
+          ports:
+            - {name: main, containerPort: 6379}
+          readinessProbe:
+            tcpSocket: {port: main}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: main}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: budget-store
+spec:
+  selector: {app: budget-store}
+  ports:
+    - {port: 6379, targetPort: main}
