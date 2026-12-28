@@ -1,0 +1,4 @@
+# Dev opens the Kubernetes API to a short list of address ranges, so people can
+# use kubectl without a VPN. The cluster module refuses anything wider than /16.
+AWS-0040
+AWS-0041

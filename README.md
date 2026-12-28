@@ -9,5 +9,6 @@ checks. None of this is employer or client code.
 | 01 | [DORA metrics service on Kubernetes](01-dora-metrics-service) | Python, Docker, Kubernetes, Helm, GitHub Actions, Trivy, Prometheus metrics |
 | 02 | [Kubernetes triage tools for AI agents](02-kube-triage-mcp) | Python, Model Context Protocol, AI agent guardrails, Kubernetes RBAC, Docker, GitHub Actions, Trivy |
 | 03 | [LLM gateway with token budgets and fallback](03-llm-gateway) | Python, FastAPI, Valkey, LLM cost control, Kubernetes NetworkPolicy, Prometheus metrics, Docker, GitHub Actions, Trivy |
+| 04 | [AWS network and EKS cluster in Terraform](04-aws-eks-terraform) | Terraform, AWS VPC, Amazon EKS, IAM, EKS Pod Identity, KMS, GitHub Actions, Trivy |
 
 [LinkedIn](https://www.linkedin.com/in/saniya-shaikh-bb1897321)
