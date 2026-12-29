@@ -1,6 +1,7 @@
 """python -m evalgate.fetch URL SHA256 FILE. Downloads the model and checks its checksum."""
 
 import hashlib
+import os
 import sys
 from pathlib import Path
 
@@ -15,6 +16,8 @@ def fetch(client: httpx.Client, url: str, sha256: str, target: Path) -> None:
         for chunk in reply.iter_bytes(1 << 20):
             digest.update(chunk)
             out.write(chunk)
+            # Unwritten data counts towards the container's memory limit.
+            os.fdatasync(out.fileno())
     if digest.hexdigest() != sha256:
         part.unlink()
         raise SystemExit(f"checksum is {digest.hexdigest()}, expected {sha256}")
