@@ -1,0 +1,75 @@
+# A small open model on CPU. Point the job at another OpenAI-compatible server to test
+# against the model you really use.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: model}
+  template:
+    metadata:
+      labels: {app: model}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: download
+          image: prompt-eval-gate:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: [python, -m, evalgate.fetch]
+          args:
+            # Qwen2.5 1.5B Instruct, 1.1 GB, Apache 2.0 licence.
+            - https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/dd26da440ef0330c47919d1ecae0966d24022222/qwen2.5-1.5b-instruct-q4_k_m.gguf
+            - 6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e
+            - /models/model.gguf
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: models, mountPath: /models}
+      containers:
+        - name: main
+          # llama.cpp server, build b13741
+          image: ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+          # One request at a time: batching requests together can change the answers.
+          args: [-m, /models/model.gguf, --host, 0.0.0.0, --port, "8080", --parallel, "1", --ctx-size, "2048"]
+          env:
+            - {name: HOME, value: /tmp}
+          ports:
+            - {name: main, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /health, port: main}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: "1", memory: 1500Mi}
+            limits: {memory: 3Gi}
+          securityContext: *locked
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: models
+          emptyDir: {sizeLimit: 2Gi}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model
+spec:
+  selector: {app: model}
+  ports:
+    - {port: 80, targetPort: main}

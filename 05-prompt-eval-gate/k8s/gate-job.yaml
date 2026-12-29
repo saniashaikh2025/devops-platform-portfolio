@@ -1,0 +1,44 @@
+# promote.sh fills in NAME and submits this once for each new prompt.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: NAME-
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: {app: gate}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gate
+          image: prompt-eval-gate:1.0.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --live=/live/prompt.txt
+            - --new=/new/prompt.txt
+            - --cases=cases/alerts.jsonl
+            - --model=http://model
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: live, mountPath: /live, readOnly: true}
+            - {name: new, mountPath: /new, readOnly: true}
+      volumes:
+        - name: live
+          configMap: {name: prompt-live}
+        - name: new
+          configMap: {name: NAME}

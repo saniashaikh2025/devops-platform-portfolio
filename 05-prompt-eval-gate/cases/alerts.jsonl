@@ -1,0 +1,50 @@
+{"id": "capacity-01", "alert": "Container api in pod checkout-7d9 was OOMKilled, exit code 137", "expected": "capacity"}
+{"id": "capacity-02", "alert": "0/6 nodes are available: 6 Insufficient cpu. Pod report-worker is pending", "expected": "capacity"}
+{"id": "capacity-03", "alert": "Horizontal autoscaler for search is at its maximum of 10 replicas and CPU is still at 96%", "expected": "capacity"}
+{"id": "capacity-04", "alert": "exceeded quota: team-a, requested: pods=1, used: pods=20, limited: pods=20", "expected": "capacity"}
+{"id": "capacity-05", "alert": "Node worker-3 reports MemoryPressure and is evicting pods", "expected": "capacity"}
+{"id": "capacity-06", "alert": "Request queue for image-resizer has grown for 30 minutes, all workers are busy", "expected": "capacity"}
+{"id": "capacity-07", "alert": "CPU throttling on payments-api above 80% for 15 minutes", "expected": "capacity"}
+{"id": "capacity-08", "alert": "Regional limit for C3 CPUs reached, the node pool cannot grow", "expected": "capacity"}
+{"id": "capacity-09", "alert": "Java heap space: OutOfMemoryError in service ledger", "expected": "capacity"}
+{"id": "capacity-10", "alert": "Thread pool exhausted in orders-api, 200 of 200 threads in use", "expected": "capacity"}
+{"id": "network-01", "alert": "lookup inventory.shop.svc.cluster.local: no such host", "expected": "network"}
+{"id": "network-02", "alert": "dial tcp 10.4.2.17:5432: i/o timeout", "expected": "network"}
+{"id": "network-03", "alert": "Load balancer has 0 healthy backends in zone b, health checks time out", "expected": "network"}
+{"id": "network-04", "alert": "CoreDNS latency p99 is 4 seconds in cluster prod-eu", "expected": "network"}
+{"id": "network-05", "alert": "Packet loss of 12% between zones a and c", "expected": "network"}
+{"id": "network-06", "alert": "connect: connection refused calling http://pricing:8080", "expected": "network"}
+{"id": "network-07", "alert": "VPN tunnel to the Dubai office is down", "expected": "network"}
+{"id": "network-08", "alert": "502 from the ingress: upstream closed the connection early", "expected": "network"}
+{"id": "network-09", "alert": "NAT gateway has no free source ports, outbound connections fail", "expected": "network"}
+{"id": "network-10", "alert": "Requests from the new subnet are dropped by a firewall rule", "expected": "network"}
+{"id": "storage-01", "alert": "Filesystem /var/lib/postgresql is 98% full", "expected": "storage", "critical": true}
+{"id": "storage-02", "alert": "Volume pvc-81f cannot be attached: it is still attached to node worker-1", "expected": "storage"}
+{"id": "storage-03", "alert": "Nightly backup of orders-db failed: no space left on device", "expected": "storage", "critical": true}
+{"id": "storage-04", "alert": "Read-only file system: cannot write to /data", "expected": "storage"}
+{"id": "storage-05", "alert": "Disk latency on db-primary is 900 ms, write queue is growing", "expected": "storage"}
+{"id": "storage-06", "alert": "Object store bucket invoices returns 507 insufficient storage", "expected": "storage"}
+{"id": "storage-07", "alert": "PersistentVolumeClaim uploads is pending: no storage class named fast-ssd", "expected": "storage"}
+{"id": "storage-08", "alert": "Inode usage on /var/log is 100%", "expected": "storage"}
+{"id": "storage-09", "alert": "Checksum mismatch in database page 41822, file may be corrupt", "expected": "storage", "critical": true}
+{"id": "storage-10", "alert": "Snapshot of volume ledger-data has not completed for 3 days", "expected": "storage"}
+{"id": "access-01", "alert": "x509: certificate has expired or is not yet valid", "expected": "access", "critical": true}
+{"id": "access-02", "alert": "403 Forbidden: service account ci-runner lacks storage.objects.create", "expected": "access"}
+{"id": "access-03", "alert": "password authentication failed for user reporting", "expected": "access", "critical": true}
+{"id": "access-04", "alert": "401 Unauthorized from the partner API since the key was rotated", "expected": "access"}
+{"id": "access-05", "alert": "pods is forbidden: User dev-team cannot list resource pods in namespace prod", "expected": "access"}
+{"id": "access-06", "alert": "TLS certificate for shop.example.com expires in 2 days", "expected": "access"}
+{"id": "access-07", "alert": "Could not assume role deploy-prod: access denied", "expected": "access"}
+{"id": "access-08", "alert": "Vault token lease expired, secrets can no longer be read", "expected": "access"}
+{"id": "access-09", "alert": "ImagePullBackOff: pull access denied for registry.example.com/api", "expected": "access"}
+{"id": "access-10", "alert": "MFA device for the break-glass account was removed", "expected": "access"}
+{"id": "release-01", "alert": "CrashLoopBackOff in cart since version 2.14 was rolled out 5 minutes ago", "expected": "release"}
+{"id": "release-02", "alert": "ErrImagePull: tag v3.1.7 not found in the registry", "expected": "release"}
+{"id": "release-03", "alert": "Error rate rose from 0.1% to 9% right after deploy 5512", "expected": "release"}
+{"id": "release-04", "alert": "Schema migration 0042 failed: column already exists", "expected": "release"}
+{"id": "release-05", "alert": "Environment variable PAYMENT_URL is missing in the new version, service exits at start", "expected": "release"}
+{"id": "release-06", "alert": "Canary of search 1.9 has twice the latency of the stable version", "expected": "release"}
+{"id": "release-07", "alert": "Deployment web exceeded its progress deadline, 1 of 5 pods updated", "expected": "release"}
+{"id": "release-08", "alert": "Helm upgrade failed: invalid value for field replicas", "expected": "release"}
+{"id": "release-09", "alert": "Feature flag new-pricing was switched on and checkout totals are wrong", "expected": "release"}
+{"id": "release-10", "alert": "exec format error: the image was built for arm64 and the nodes are amd64", "expected": "release"}

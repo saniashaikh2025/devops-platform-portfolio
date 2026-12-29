@@ -1,0 +1,4 @@
+namespace: prompt-gate
+resources:
+  - namespace.yaml
+  - model.yaml
