@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: legacy-api}
+  template:
+    metadata:
+      labels: {app: legacy-api}
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/legacy-api:latest
