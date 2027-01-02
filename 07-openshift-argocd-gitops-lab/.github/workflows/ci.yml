@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install pyyaml pytest
+      - name: Run tests
+        run: python -m pytest tests/ -q
+      - name: Validate GitOps manifests
+        run: python src/validate.py argocd apps --strict
+      - name: Bad example must fail
+        run: |
+          if python src/validate.py examples/bad-manifests.yaml; then
+            echo "validator should have rejected the bad example" && exit 1
+          fi

@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-api
+  namespace: openshift-gitops
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/saniashaikh2025/devops-platform-portfolio.git
+    targetRevision: main
+    path: 07-openshift-argocd-gitops-lab/apps/demo-api/base
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo-api-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

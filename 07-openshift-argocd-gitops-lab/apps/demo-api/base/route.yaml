@@ -1,0 +1,16 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: demo-api
+  labels:
+    app.kubernetes.io/name: demo-api
+spec:
+  # No host set: OpenShift assigns <name>-<namespace>.<apps-domain>.
+  to:
+    kind: Service
+    name: demo-api
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

@@ -1,0 +1,36 @@
+# Intentionally broken: every document here should fail the validator.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: broken-app
+spec:
+  project: default
+  source:
+    repoURL: https://example.com/repo.git
+  destination:
+    server: https://kubernetes.default.svc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: broken
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          image: nginx:latest
+          securityContext:
+            privileged: true
+            runAsUser: 0
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: broken
+spec:
+  to:
+    kind: Service
+    name: broken
+  tls:
+    insecureEdgeTerminationPolicy: Allow
