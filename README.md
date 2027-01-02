@@ -16,5 +16,6 @@ checks. None of this is employer or client code.
 | 08 | [Terraform Plan Risk Checker](08-terraform-plan-risk-checker) | Terraform, AWS, GCP, Python, CI/CD, DevSecOps |
 
 | 09 | [DevSecOps Pipeline Guard](09-devsecops-pipeline-guard) | DevSecOps, GitHub Actions security, supply-chain hardening, OIDC federation, Python |
+| 10 | [CI/CD Promotion Pipeline with Policy Gates](10-cicd-promotion-pipeline) | CI/CD, GitHub Actions, GitLab CI, environment promotion, deployment gates, Cosign, OIDC, Python |
 
 [LinkedIn](https://www.linkedin.com/in/saniya-shaikh-bb1897321)

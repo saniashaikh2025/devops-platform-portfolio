@@ -1,0 +1,70 @@
+# Same promotion model expressed for GitLab CI: one image, promoted by digest,
+# gate job between environments, manual approval + auto-rollback for prod.
+stages: [build, test, scan, deploy-dev, gate, deploy-staging, deploy-prod]
+
+variables:
+  IMAGE: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+
+build:
+  stage: build
+  script:
+    - docker build -t "$IMAGE" .
+    - docker push "$IMAGE"
+    - docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE" > digest.txt
+  artifacts:
+    paths: [digest.txt]
+
+test:
+  stage: test
+  script:
+    - pip install -r requirements.txt
+    - pytest --junitxml=test-results.xml --cov=src --cov-report=json
+  artifacts:
+    reports:
+      junit: test-results.xml
+    paths: [coverage.json]
+
+scan:
+  stage: scan
+  script:
+    - trivy image --format json --output trivy.json "$IMAGE"
+    - gitleaks detect --report-format json --report-path gitleaks.json
+    - cosign sign --yes "$(cat digest.txt)"
+  artifacts:
+    paths: [trivy.json, gitleaks.json]
+
+deploy-dev:
+  stage: deploy-dev
+  environment: dev
+  script:
+    - ./scripts/deploy.sh dev "$(cat digest.txt)"
+    - ./scripts/smoke.sh dev
+
+gate-to-staging:
+  stage: gate
+  script:
+    - ./scripts/collect-evidence.sh dev staging > evidence.json
+    - python3 src/promotion_gate.py evidence.json
+
+deploy-staging:
+  stage: deploy-staging
+  environment: staging
+  script:
+    - ./scripts/deploy.sh staging "$(cat digest.txt)"
+    - ./scripts/smoke.sh staging
+
+gate-to-prod:
+  stage: gate
+  script:
+    - ./scripts/collect-evidence.sh staging prod > evidence.json
+    - python3 src/promotion_gate.py evidence.json
+
+deploy-prod:
+  stage: deploy-prod
+  environment: prod
+  when: manual          # recorded human approval before prod
+  script:
+    - ./scripts/deploy.sh prod "$(cat digest.txt)"
+    - ./scripts/smoke.sh prod || ./scripts/rollback.sh prod
+  only:
+    - main

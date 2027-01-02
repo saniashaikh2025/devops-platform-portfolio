@@ -1,0 +1,110 @@
+# Reusable multi-environment CI/CD pipeline (GitHub Actions).
+# Flow: build -> test -> scan -> deploy dev -> gate -> staging -> gate -> prod.
+# The same immutable image digest is promoted through every environment;
+# nothing is rebuilt between stages. Promotion decisions come from
+# src/promotion_gate.py evaluating evidence collected by earlier jobs.
+name: cicd-promotion-pipeline
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        required: true
+        type: string
+      image:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write   # OIDC federation to the cloud; no long-lived keys
+  packages: write
+
+jobs:
+  build-test-scan:
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit and integration tests
+        run: |
+          pip install -r requirements.txt
+          pytest --junitxml=test-results.xml --cov=src --cov-report=json
+      - name: Build image once
+        id: build
+        run: |
+          docker build -t "${{ inputs.image }}:${{ github.sha }}" .
+          docker push "${{ inputs.image }}:${{ github.sha }}"
+          echo "digest=$(docker inspect --format='{{index .RepoDigests 0}}' "${{ inputs.image }}:${{ github.sha }}")" >> "$GITHUB_OUTPUT"
+      - name: Vulnerability and secret scan
+        run: |
+          trivy image --format json --output trivy.json "${{ inputs.image }}:${{ github.sha }}"
+          gitleaks detect --report-format json --report-path gitleaks.json
+      - name: Sign image
+        run: cosign sign --yes "${{ steps.build.outputs.digest }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-build
+          path: |
+            test-results.xml
+            coverage.json
+            trivy.json
+            gitleaks.json
+
+  deploy-dev:
+    needs: build-test-scan
+    environment: dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy exact digest to dev
+        run: ./scripts/deploy.sh dev "${{ needs.build-test-scan.outputs.digest }}"
+      - name: Smoke tests
+        run: ./scripts/smoke.sh dev
+
+  gate-to-staging:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: evidence-build }
+      - name: Collect evidence and evaluate promotion gate
+        run: |
+          ./scripts/collect-evidence.sh dev staging > evidence.json
+          python3 src/promotion_gate.py evidence.json
+
+  deploy-staging:
+    needs: gate-to-staging
+    environment: staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy exact digest to staging
+        run: ./scripts/deploy.sh staging "${{ needs.build-test-scan.outputs.digest }}"
+      - name: Smoke tests and soak metrics
+        run: ./scripts/smoke.sh staging
+
+  gate-to-prod:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect evidence and evaluate promotion gate
+        run: |
+          ./scripts/collect-evidence.sh staging prod > evidence.json
+          python3 src/promotion_gate.py evidence.json
+          # exit 0 = promote, 2 = hold, 3 = rollback staging
+
+  deploy-prod:
+    needs: gate-to-prod
+    environment:
+      name: prod   # required reviewers configured on this environment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy exact digest to prod
+        run: ./scripts/deploy.sh prod "${{ needs.build-test-scan.outputs.digest }}"
+      - name: Post-deploy smoke tests
+        run: ./scripts/smoke.sh prod
+      - name: Auto-rollback on smoke failure
+        if: failure()
+        run: ./scripts/rollback.sh prod

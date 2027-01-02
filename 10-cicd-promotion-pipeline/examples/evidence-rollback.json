@@ -1,0 +1,11 @@
+{
+  "artifact": {"name": "checkout-api", "version": "1.4.4"},
+  "source_env": "staging",
+  "target_env": "prod",
+  "tests": {"unit_failed": 0, "integration_failed": 0, "coverage_percent": 88},
+  "security": {"critical_vulns": 0, "high_vulns": 0, "secrets_found": 0, "image_signed": true},
+  "smoke": {"checks_passed": 9, "checks_failed": 3},
+  "metrics": {"error_rate_percent": 2.6, "p95_latency_ms": 410, "baseline_error_rate_percent": 0.3},
+  "approval": {"required": true, "approved_by": ["a.reviewer"]},
+  "change_window": {"open": true}
+}
