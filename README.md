@@ -15,4 +15,6 @@ checks. None of this is employer or client code.
 | 07 | [OpenShift + Argo CD GitOps Lab](07-openshift-argocd-gitops-lab) | OpenShift Routes/SCC, Argo CD app-of-apps/ApplicationSet, GitOps, Kustomize, Python, GitHub Actions |
 | 08 | [Terraform Plan Risk Checker](08-terraform-plan-risk-checker) | Terraform, AWS, GCP, Python, CI/CD, DevSecOps |
 
+| 09 | [DevSecOps Pipeline Guard](09-devsecops-pipeline-guard) | DevSecOps, GitHub Actions security, supply-chain hardening, OIDC federation, Python |
+
 [LinkedIn](https://www.linkedin.com/in/saniya-shaikh-bb1897321)

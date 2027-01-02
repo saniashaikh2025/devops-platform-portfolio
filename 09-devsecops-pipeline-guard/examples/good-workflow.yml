@@ -1,0 +1,23 @@
+name: secure-ci
+on: [push, pull_request]
+permissions:
+  contents: read
+  id-token: write  # OIDC to cloud, no long-lived keys
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@ff98106e470a6bf421154e9b06366a0c9a6a8a1b # v2
+      - name: Image / filesystem scan
+        uses: aquasecurity/trivy-action@915b19bbe73b92a6cf82a1f53c6a4c1a3a2b7c8d # pinned example SHA
+        with:
+          scan-type: fs
+      - name: Cloud auth via OIDC
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a7a4c6a8b9c0d1e2f304152637 # pinned example SHA
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/github-actions-deploy
+          aws-region: me-central-1
+      - run: make test
